@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABB Interrupter Assembly Sequence Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            background-color: #ffffff;
+            color: #333333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px 0;
+            border-bottom: 3px solid #FF0000;
+        }
+
+        .header h1 {
+            color: #333333;
+            font-size: 2.5rem;
+            font-weight: 300;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            color: #FF0000;
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .images-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .images-section h2 {
+            color: #333333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            font-weight: 500;
+        }
+
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .draggable-image {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border: 2px solid #FF0000;
+            border-radius: 8px;
+            cursor: grab;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .draggable-image:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255,0,0,0.2);
+        }
+
+        .draggable-image:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+        }
+
+        .draggable-image.dragging {
+            opacity: 0.7;
+            transform: rotate(5deg) scale(1.1);
+            z-index: 1000;
+        }
+
+        .sequence-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .sequence-section h2 {
+            color: #333333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            font-weight: 500;
+        }
+
+        .drop-zones {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .drop-zone {
+            width: 100%;
+            height: 180px;
+            border: 3px dashed #cccccc;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            background: #ffffff;
+            position: relative;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #FF0000;
+            background-color: rgba(255, 0, 0, 0.05);
+            transform: scale(1.02);
+        }
+
+        .drop-zone.filled {
+            border-color: #FF0000;
+            border-style: solid;
+        }
+
+        .step-label {
+            font-weight: 600;
+            color: #FF0000;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .drop-zone-text {
+            color: #888888;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .dropped-image {
+            width: 90%;
+            height: 130px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #FF0000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #FF0000, #cc0000);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 0, 0, 0.3);
+            min-width: 200px;
+        }
+
+        .submit-btn:hover {
+            background: linear-gradient(135deg, #cc0000, #aa0000);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 0, 0, 0.4);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .result {
+            text-align: center;
+            margin-top: 30px;
+            padding: 30px;
+            border-radius: 12px;
+            transition: all 0.5s ease;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .result.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .result.correct {
+            background: rgba(40, 167, 69, 0.1);
+            border: 2px solid #28a745;
+        }
+
+        .result.incorrect {
+            background: rgba(220, 53, 69, 0.1);
+            border: 2px solid #dc3545;
+        }
+
+        .result-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            animation: bounce 0.6s ease-in-out;
+        }
+
+        .result-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #FF0000;
+        }
+
+        .reset-btn {
+            background: transparent;
+            color: #FF0000;
+            border: 2px solid #FF0000;
+            padding: 10px 25px;
+            font-size: 1rem;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .reset-btn:hover {
+            background: #FF0000;
+            color: white;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-20px);
+            }
+            60% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+            
+            .images-grid,
+            .drop-zones {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .draggable-image,
+            .drop-zone {
+                height: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ABB Interrupter Assembly</h1>
+            <div class="subtitle">Sequence Training Game</div>
+        </div>
+
+        <div class="game-area">
+            <div class="images-section">
+                <h2>Available Images</h2>
+                <div class="images-grid">
+                    <img src="5.jpg" alt="Assembly Step" class="draggable-image" draggable="true" data-image="1">
+                    <img src="1.jpg" alt="Assembly Step" class="draggable-image" draggable="true" data-image="2">
+                    <img src="4.jpg" alt="Assembly Step" class="draggable-image" draggable="true" data-image="3">
+                    <img src="6.jpg" alt="Assembly Step" class="draggable-image" draggable="true" data-image="4">
+                    <img src="3.jpg" alt="Assembly Step" class="draggable-image" draggable="true" data-image="5">
+                    <img src="2.jpg" alt="Assembly Step" class="draggable-image" draggable="true" data-image="6">
+                </div>
+            </div>
+
+            <div class="sequence-section">
+                <h2>Correct Sequence</h2>
+                <div class="drop-zones">
+                    <div class="drop-zone" data-step="1">
+                        <div class="step-label">Step 1</div>
+                        <div class="drop-zone-text">Drop image here</div>
+                    </div>
+                    <div class="drop-zone" data-step="2">
+                        <div class="step-label">Step 2</div>
+                        <div class="drop-zone-text">Drop image here</div>
+                    </div>
+                    <div class="drop-zone" data-step="3">
+                        <div class="step-label">Step 3</div>
+                        <div class="drop-zone-text">Drop image here</div>
+                    </div>
+                    <div class="drop-zone" data-step="4">
+                        <div class="step-label">Step 4</div>
+                        <div class="drop-zone-text">Drop image here</div>
+                    </div>
+                    <div class="drop-zone" data-step="5">
+                        <div class="step-label">Step 5</div>
+                        <div class="drop-zone-text">Drop image here</div>
+                    </div>
+                    <div class="drop-zone" data-step="6">
+                        <div class="step-label">Step 6</div>
+                        <div class="drop-zone-text">Drop image here</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="submit-btn" id="submitBtn" disabled>Submit Sequence</button>
+        </div>
+
+        <div class="result" id="result">
+            <div class="result-icon" id="resultIcon"></div>
+            <div class="result-text" id="resultText"></div>
+            <button class="reset-btn" id="resetBtn" onclick="resetGame()">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Correct sequence mapping
+        const correctSequence = {
+            1: '1', // Image showing 2 interrupters fixed on the fixture
+            2: '2', // Image showing stud getting fixed on the interrupter unit using a torque wrench
+            3: '3', // Image showing interrupter & torque wrench
+            4: '4', // Image showing torque controller which sets maximum torque
+            5: '5', // Image showing the final step where the height is measured
+            6: '6'  // Image showing the complete test rig
+        };
+
+        let currentSequence = {};
+        let draggedElement = null;
+
+        // Sound effects (placeholder paths - replace with actual sound files)
+        const sounds = {
+            correct: new Audio('correct-sound.mp3'),
+            wrong: new Audio('wrong-sound.mp3')
+        };
+
+        // Preload sounds and handle errors gracefully
+        Object.values(sounds).forEach(sound => {
+            sound.preload = 'auto';
+            sound.onerror = () => console.log('Sound file not found - continuing without sound');
+        });
+
+        // Initialize drag and drop functionality
+        function initializeDragAndDrop() {
+            const draggableImages = document.querySelectorAll('.draggable-image');
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            // Add drag event listeners to images
+            draggableImages.forEach(image => {
+                image.addEventListener('dragstart', handleDragStart);
+                image.addEventListener('dragend', handleDragEnd);
+            });
+
+            // Add drop event listeners to drop zones
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', handleDragOver);
+                zone.addEventListener('dragenter', handleDragEnter);
+                zone.addEventListener('dragleave', handleDragLeave);
+                zone.addEventListener('drop', handleDrop);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = e.target;
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', e.target.outerHTML);
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDragEnter(e) {
+            e.preventDefault();
+            e.target.closest('.drop-zone').classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            const dropZone = e.target.closest('.drop-zone');
+            if (dropZone && !dropZone.contains(e.relatedTarget)) {
+                dropZone.classList.remove('drag-over');
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const dropZone = e.target.closest('.drop-zone');
+            dropZone.classList.remove('drag-over');
+
+            if (draggedElement) {
+                const step = dropZone.dataset.step;
+                const imageNumber = draggedElement.dataset.image;
+
+                // Remove any existing image in this drop zone
+                const existingImage = dropZone.querySelector('.dropped-image');
+                if (existingImage) {
+                    // Return the existing image to the original grid
+                    returnImageToGrid(existingImage.dataset.image);
+                }
+
+                // Clear the drop zone
+                clearDropZone(dropZone);
+
+                // Add the new image to the drop zone
+                const newImage = document.createElement('img');
+                newImage.src = draggedElement.src;
+                newImage.alt = 'Dropped image';
+                newImage.className = 'dropped-image';
+                newImage.dataset.image = imageNumber;
+
+                dropZone.appendChild(newImage);
+                dropZone.classList.add('filled');
+
+                // Hide the original image
+                draggedElement.style.display = 'none';
+
+                // Update current sequence
+                currentSequence[step] = imageNumber;
+
+                // Check if all positions are filled
+                updateSubmitButton();
+
+                // Add click event to remove image
+                newImage.addEventListener('click', () => {
+                    returnImageToGrid(imageNumber);
+                    clearDropZone(dropZone);
+                    delete currentSequence[step];
+                    updateSubmitButton();
+                });
+            }
+        }
+
+        function clearDropZone(dropZone) {
+            const existingImage = dropZone.querySelector('.dropped-image');
+            if (existingImage) {
+                existingImage.remove();
+            }
+            dropZone.classList.remove('filled');
+            
+            // Restore the drop zone text
+            if (!dropZone.querySelector('.step-label')) {
+                const stepLabel = document.createElement('div');
+                stepLabel.className = 'step-label';
+                stepLabel.textContent = `Step ${dropZone.dataset.step}`;
+                dropZone.appendChild(stepLabel);
+            }
+            
+            if (!dropZone.querySelector('.drop-zone-text')) {
+                const dropText = document.createElement('div');
+                dropText.className = 'drop-zone-text';
+                dropText.textContent = 'Drop image here';
+                dropZone.appendChild(dropText);
+            }
+        }
+
+        function returnImageToGrid(imageNumber) {
+            const originalImage = document.querySelector(`[data-image="${imageNumber}"]`);
+            if (originalImage) {
+                originalImage.style.display = 'block';
+            }
+        }
+
+        function updateSubmitButton() {
+            const submitBtn = document.getElementById('submitBtn');
+            const filledPositions = Object.keys(currentSequence).length;
+            submitBtn.disabled = filledPositions < 6;
+        }
+
+        function checkSequence() {
+            let isCorrect = true;
+            
+            for (let step = 1; step <= 6; step++) {
+                if (currentSequence[step] !== correctSequence[step]) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+
+            showResult(isCorrect);
+        }
+
+        function showResult(isCorrect) {
+            const result = document.getElementById('result');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultText = document.getElementById('resultText');
+
+            result.classList.remove('show', 'correct', 'incorrect');
+
+            if (isCorrect) {
+                result.classList.add('correct');
+                resultIcon.textContent = '✓';
+                resultText.textContent = 'Correct Sequence!';
+                playSound('correct');
+            } else {
+                result.classList.add('incorrect');
+                resultIcon.textContent = '✗';
+                resultText.textContent = 'Wrong Sequence. Try Again!';
+                playSound('wrong');
+            }
+
+            setTimeout(() => {
+                result.classList.add('show');
+            }, 100);
+        }
+
+        function playSound(type) {
+            try {
+                sounds[type].currentTime = 0;
+                sounds[type].play().catch(e => console.log('Could not play sound:', e));
+            } catch (e) {
+                console.log('Sound not available:', e);
+            }
+        }
+
+        function resetGame() {
+            // Clear all drop zones
+            const dropZones = document.querySelectorAll('.drop-zone');
+            dropZones.forEach(zone => {
+                clearDropZone(zone);
+            });
+
+            // Show all images
+            const draggableImages = document.querySelectorAll('.draggable-image');
+            draggableImages.forEach(image => {
+                image.style.display = 'block';
+            });
+
+            // Reset sequence tracking
+            currentSequence = {};
+
+            // Hide result
+            const result = document.getElementById('result');
+            result.classList.remove('show', 'correct', 'incorrect');
+
+            // Update submit button
+            updateSubmitButton();
+        }
+
+        // Initialize the game
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDragAndDrop();
+            
+            document.getElementById('submitBtn').addEventListener('click', checkSequence);
+            document.getElementById('resetBtn').addEventListener('click', resetGame);
+        });
+    </script>
+</body>
+</html>
